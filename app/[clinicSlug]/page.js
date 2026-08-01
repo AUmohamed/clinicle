@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getLocale } from '@/lib/locale';
 import { getDictionary } from '@/lib/i18n';
 import { loadPublicClinic, bookableDates } from '@/lib/booking';
+import { telHref, formatPhone } from '@/lib/phone';
 import BookingFlow from '@/components/booking/BookingFlow';
 
 export async function generateMetadata({ params }) {
@@ -39,6 +40,17 @@ export default async function PublicBookingPage({ params }) {
         <p className="mt-1.5 text-[14px] text-muted">
           {clinic.city ? `${clinic.city} · ${t.intro}` : t.intro}
         </p>
+
+        {clinic.phone && (
+          <a
+            href={telHref(clinic.phone)}
+            className="mt-3 inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-[13px] text-muted transition-colors duration-150 hover:border-brand hover:text-brand"
+          >
+            <span aria-hidden>☎</span>
+            <span className="sr-only">{t.callClinic}</span>
+            <span data-numeric>{formatPhone(clinic.phone)}</span>
+          </a>
+        )}
 
         {clinic.services?.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-2">

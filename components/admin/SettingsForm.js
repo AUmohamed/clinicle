@@ -68,6 +68,25 @@ export default function SettingsForm({ clinic, weekdays, labels }) {
         </div>
 
         <div>
+          <label
+            htmlFor="phone"
+            className="mb-1.5 block text-[11.5px] text-muted"
+          >
+            {labels.phone}
+          </label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            data-numeric
+            defaultValue={clinic.phone ?? ''}
+            className={FIELD}
+          />
+          <p className="mt-1.5 text-[11px] text-faint">{labels.phoneHint}</p>
+        </div>
+
+        <div>
           <span className="mb-1.5 block text-[11.5px] text-muted">
             {labels.slug}
           </span>

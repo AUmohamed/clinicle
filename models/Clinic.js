@@ -19,6 +19,7 @@ const ClinicSchema = new mongoose.Schema(
       trim: true,
     },
     city: { type: String, trim: true },
+    phone: { type: String, trim: true },
     services: [{ type: String, trim: true }],
     hours: {
       type: Map,

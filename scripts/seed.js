@@ -14,6 +14,8 @@ const CLINIC = {
   name: 'Clinique El Nour',
   slug: SLUG,
   city: 'Alger',
+  // Development placeholder — replace with the clinic's own number.
+  phone: '0561278040',
   services: [
     'Consultation générale',
     'Cardiologie',

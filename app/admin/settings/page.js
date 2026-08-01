@@ -16,6 +16,7 @@ export default async function SettingsPage() {
       clinic={{
         name: clinic.name,
         city: clinic.city ?? '',
+        phone: clinic.phone ?? '',
         slug: clinic.slug,
         services: clinic.services ?? [],
         hours: clinic.hours ?? {},

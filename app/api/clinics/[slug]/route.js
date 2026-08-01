@@ -20,6 +20,7 @@ export async function GET(request, { params }) {
       name: clinic.name,
       slug: clinic.slug,
       city: clinic.city ?? '',
+      phone: clinic.phone ?? '',
       services: clinic.services ?? [],
     },
     doctors,
