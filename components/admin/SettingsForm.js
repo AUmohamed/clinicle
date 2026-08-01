@@ -86,18 +86,6 @@ export default function SettingsForm({ clinic, weekdays, labels }) {
           <p className="mt-1.5 text-[11px] text-faint">{labels.phoneHint}</p>
         </div>
 
-        <div>
-          <span className="mb-1.5 block text-[11.5px] text-muted">
-            {labels.slug}
-          </span>
-          <p
-            data-numeric
-            className="rounded-[var(--radius-control)] border border-line bg-sunk px-3 py-2.5 text-[13px] text-faint"
-          >
-            /{clinic.slug}
-          </p>
-        </div>
-
         <div className="flex-1">
           <label
             htmlFor="services"
