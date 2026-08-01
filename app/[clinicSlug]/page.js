@@ -88,6 +88,7 @@ export default async function PublicBookingPage({ params }) {
           taken: t.taken,
           invalid: t.invalid,
           error: t.error,
+          rateLimited: t.rateLimited,
           noDoctors: t.noDoctors,
         }}
       />

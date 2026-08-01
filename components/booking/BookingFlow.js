@@ -90,6 +90,11 @@ export default function BookingFlow({ slug, doctors, dates, locale, t }) {
         return;
       }
 
+      if (body.error === 'rate_limited') {
+        setError(t.rateLimited);
+        return;
+      }
+
       // A 409 means the slot went while this patient was typing, so the
       // times are refetched rather than leaving a stale grid on screen.
       if (body.error === 'taken' || body.error === 'invalid_slot') {
