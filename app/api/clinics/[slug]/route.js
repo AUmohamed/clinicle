@@ -1,12 +1,38 @@
 import { NextResponse } from 'next/server';
 
 import { loadPublicClinic, bookableDates, freeSlotsFor } from '@/lib/booking';
+import { consume, clientIp } from '@/lib/rate-limit';
+
+const HOUR = 60 * 60_000;
+
+// Generous: the booking page calls this again on every doctor and day the
+// patient tries, and Algerian carrier NAT puts many patients on one address.
+// It is set to stop a fast scraper, not to ration real use.
+const READ_LIMIT = { scope: 'clinic:read', limit: 300, windowMs: HOUR };
+
+// Tight, because a miss is the signal of someone guessing slugs to enumerate
+// which clinics exist. A real patient follows a link and never generates one.
+const MISS_LIMIT = { scope: 'clinic:miss', limit: 20, windowMs: HOUR };
+
+function tooMany(retryAfter) {
+  return NextResponse.json(
+    { error: 'rate_limited' },
+    { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+  );
+}
 
 export async function GET(request, { params }) {
   const { slug } = await params;
+  const ip = clientIp(request);
+
+  const reads = await consume({ ...READ_LIMIT, identifier: ip });
+  if (!reads.allowed) return tooMany(reads.retryAfter);
+
   const loaded = await loadPublicClinic(slug);
 
   if (!loaded) {
+    const misses = await consume({ ...MISS_LIMIT, identifier: ip });
+    if (!misses.allowed) return tooMany(misses.retryAfter);
     return NextResponse.json({ error: 'clinic_not_found' }, { status: 404 });
   }
 
