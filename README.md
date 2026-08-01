@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Cliniclé
 
-## Getting Started
+Multi-tenant appointment booking for clinics in Algeria. One codebase serves every clinic; a clinic is a row in MongoDB plus a slug, not a separate deployment.
 
-First, run the development server:
+Three surfaces share one backend and one database:
+
+1. **Admin dashboard** (`/admin`) — clinic staff manage the day.
+2. **Public booking page** (`/[clinicSlug]`) — patients pick a slot directly.
+3. **WhatsApp booking** — patients book by messaging the clinic.
+
+All three write to the same `Appointment` collection, so a slot taken on WhatsApp is unavailable on the web link.
+
+## Stack
+
+Next.js (App Router) · MongoDB via Mongoose · Tailwind CSS v4 · JavaScript
+
+## Setup
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in MONGODB_URI and JWT_SECRET
+npm run seed                 # creates a test clinic, doctors and appointments
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000/admin.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+`npm run seed` creates **Clinique El Nour** (`/el-nour`) with three doctors on 30 / 20 / 15-minute slots, Algerian opening hours (Sunday–Thursday, half day Saturday, closed Friday), and a staff login of `admin@elnour.dz` / `clinicle123`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How it fits together
 
-## Learn More
+- **`lib/mongodb.js`** — cached connection. Required: Next.js API routes run serverless-style, and reconnecting per request exhausts Atlas's 500-connection limit fast.
+- **`lib/availability.js`** — the slot engine. Availability is *computed* (clinic hours ÷ doctor slot length − booked appointments), never stored. There is deliberately no `Slot` collection.
+- **`lib/queries.js`** — dashboard reads. Server components query Mongo directly; `/api/*` is for the public page and the WhatsApp bot.
+- **`lib/actions.js`** — writes. Every mutation re-reads the clinic from the session and filters by `clinicId`, so an id from another tenant can't be touched.
+- **`lib/session.js`** — **stubbed** during development, returns the seeded clinic. Real JWT verification replaces this one file.
+- **`lib/i18n.js`** — English, French and Arabic. Locale lives in a cookie, not the URL, to avoid colliding with the `/[clinicSlug]` route.
 
-To learn more about Next.js, take a look at the following resources:
+## Two things that matter
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Double-booking is prevented by the database, not the application.** `Appointment` carries a unique index on `{ doctorId, startTime }`, partially filtered to `status: 'booked'`. Checking "is this free?" and then inserting is two operations, and a WhatsApp booking can land between them. Mongo rejects the second write with error `11000`; the UI turns that into "that slot was just taken". The partial filter is what lets a cancelled slot be rebooked.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Times are stored UTC, interpreted in `Africa/Algiers`.** Algeria is UTC+1 year-round with no DST, so a fixed offset is exact. Building dates with `new Date(y, m, d, h)` would use the *server's* timezone — correct locally, wrong the moment this deploys outside Algeria.
 
-## Deploy on Vercel
+## RTL
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Arabic mirrors the entire interface. Every directional utility in the codebase is logical (`ps-`/`pe-`, `ms-`/`me-`, `border-s`/`border-e`, `text-start`) — no `pl-`, `pr-`, `left-`, `right-`. Poppins has no Arabic glyphs, so IBM Plex Sans Arabic is swapped in on `html[dir="rtl"]`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+| | |
+|---|---|
+| `npm run dev` | dev server |
+| `npm run build` | production build |
+| `npm run seed` | reset and reseed the test clinic |
+| `npm run lint` | eslint |
