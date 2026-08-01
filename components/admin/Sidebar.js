@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { logout } from '@/lib/auth-actions';
+
 const ROUTES = [
   { key: 'overview', href: '/admin' },
   { key: 'appointments', href: '/admin/appointments' },
@@ -10,7 +12,14 @@ const ROUTES = [
   { key: 'settings', href: '/admin/settings' },
 ];
 
-export default function Sidebar({ clinicName, clinicMeta, initials, user, nav }) {
+export default function Sidebar({
+  clinicName,
+  clinicMeta,
+  initials,
+  user,
+  nav,
+  logoutLabel,
+}) {
   const pathname = usePathname();
 
   return (
@@ -62,15 +71,25 @@ export default function Sidebar({ clinicName, clinicMeta, initials, user, nav })
       </ul>
 
       <div className="flex items-center gap-2.5 px-2 max-lg:hidden lg:mt-auto">
-        <div className="flex size-7 items-center justify-center rounded-full bg-white/15 text-[11px] font-semibold text-white">
+        <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-[11px] font-semibold text-white">
           {user.initials}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="truncate text-[12px] font-medium capitalize text-white">
             {user.name}
           </div>
           <div className="text-[10.5px] capitalize text-white/60">{user.role}</div>
         </div>
+        <form action={logout}>
+          <button
+            type="submit"
+            title={logoutLabel}
+            aria-label={logoutLabel}
+            className="rounded-[9px] px-2 py-1.5 text-[11px] text-white/60 transition-colors duration-150 hover:bg-white/10 hover:text-white"
+          >
+            ⏻
+          </button>
+        </form>
       </div>
     </nav>
   );

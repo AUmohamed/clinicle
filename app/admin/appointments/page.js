@@ -1,5 +1,6 @@
-import { getSession } from '@/lib/session';
-import { getLocale, getDictionary } from '@/lib/i18n';
+import { requireSession } from '@/lib/session';
+import { getLocale } from '@/lib/locale';
+import { getDictionary } from '@/lib/i18n';
 import { getDay } from '@/lib/queries';
 import {
   todayInClinic,
@@ -12,7 +13,7 @@ import DayGrid from '@/components/admin/DayGrid';
 export default async function AppointmentsPage({ searchParams }) {
   const params = await searchParams;
   const [{ clinic, clinicId }, locale] = await Promise.all([
-    getSession(),
+    requireSession(),
     getLocale(),
   ]);
   const t = getDictionary(locale);

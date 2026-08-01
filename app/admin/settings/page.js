@@ -1,10 +1,11 @@
-import { getSession } from '@/lib/session';
-import { getLocale, getDictionary } from '@/lib/i18n';
+import { requireSession } from '@/lib/session';
+import { getLocale } from '@/lib/locale';
+import { getDictionary } from '@/lib/i18n';
 import { WEEKDAY_KEYS } from '@/lib/time';
 import SettingsForm from '@/components/admin/SettingsForm';
 
 export default async function SettingsPage() {
-  const [{ clinic }, locale] = await Promise.all([getSession(), getLocale()]);
+  const [{ clinic }, locale] = await Promise.all([requireSession(), getLocale()]);
   const t = getDictionary(locale);
 
   // Sunday-first ordering matches the Algerian working week.

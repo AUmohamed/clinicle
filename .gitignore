@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# whatsapp session (contains linked-device credentials)
+/bot/.session
+
 # vercel
 .vercel
 

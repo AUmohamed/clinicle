@@ -1,8 +1,8 @@
 import Sidebar from '@/components/admin/Sidebar';
 import Topbar from '@/components/admin/Topbar';
-import { getSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
+import { getLocale } from '@/lib/locale';
 import {
-  getLocale,
   getDictionary,
   LOCALES,
   LOCALE_LABELS,
@@ -11,7 +11,7 @@ import {
 import { initialsOf } from '@/lib/time';
 
 export default async function AdminLayout({ children }) {
-  const [{ clinic, user }, locale] = await Promise.all([getSession(), getLocale()]);
+  const [{ clinic, user }, locale] = await Promise.all([requireSession(), getLocale()]);
   const t = getDictionary(locale);
 
   return (
@@ -26,6 +26,7 @@ export default async function AdminLayout({ children }) {
           initials: initialsOf(user.name),
         }}
         nav={t.nav}
+        logoutLabel={t.auth.logout}
       />
 
       <div className="flex min-w-0 flex-1 flex-col lg:h-full">

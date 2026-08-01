@@ -1,6 +1,7 @@
 import { Poppins, IBM_Plex_Sans_Arabic } from 'next/font/google';
 
-import { getLocale, dirOf } from '@/lib/i18n';
+import { getLocale } from '@/lib/locale';
+import { dirOf } from '@/lib/i18n';
 import './globals.css';
 
 const poppins = Poppins({

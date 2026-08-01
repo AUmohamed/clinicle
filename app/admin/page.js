@@ -1,14 +1,15 @@
 import Link from 'next/link';
 
-import { getSession } from '@/lib/session';
-import { getLocale, getDictionary } from '@/lib/i18n';
+import { requireSession } from '@/lib/session';
+import { getLocale } from '@/lib/locale';
+import { getDictionary } from '@/lib/i18n';
 import { getOverview } from '@/lib/queries';
 import { formatTime, formatDateLabel } from '@/lib/time';
 import { SourceChip, Meter } from '@/components/admin/chips';
 
 export default async function OverviewPage() {
   const [{ clinic, clinicId }, locale] = await Promise.all([
-    getSession(),
+    requireSession(),
     getLocale(),
   ]);
   const t = getDictionary(locale);
