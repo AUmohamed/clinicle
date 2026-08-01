@@ -4,12 +4,19 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { logout } from '@/lib/auth-actions';
+import {
+  OverviewIcon,
+  AppointmentsIcon,
+  DoctorsIcon,
+  SettingsIcon,
+  SignOutIcon,
+} from './icons';
 
 const ROUTES = [
-  { key: 'overview', href: '/admin' },
-  { key: 'appointments', href: '/admin/appointments' },
-  { key: 'doctors', href: '/admin/doctors' },
-  { key: 'settings', href: '/admin/settings' },
+  { key: 'overview', href: '/admin', Icon: OverviewIcon },
+  { key: 'appointments', href: '/admin/appointments', Icon: AppointmentsIcon },
+  { key: 'doctors', href: '/admin/doctors', Icon: DoctorsIcon },
+  { key: 'settings', href: '/admin/settings', Icon: SettingsIcon },
 ];
 
 export default function Sidebar({
@@ -42,7 +49,7 @@ export default function Sidebar({
       </div>
 
       <ul className="flex gap-0.5 overflow-x-auto max-lg:flex-1 lg:flex-col lg:overflow-y-auto">
-        {ROUTES.map(({ key, href }) => {
+        {ROUTES.map(({ key, href, Icon }) => {
           const active =
             href === '/admin' ? pathname === '/admin' : pathname.startsWith(href);
 
@@ -54,13 +61,12 @@ export default function Sidebar({
                 className={`flex items-center gap-2.5 rounded-[13px] px-3 py-2.5 text-[12.5px] transition-colors duration-150 ${
                   active
                     ? 'bg-white/20 font-medium text-white'
-                    : 'text-white/75 hover:bg-white/10 hover:text-white'
+                    : 'text-white/70 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <span
-                  aria-hidden
-                  className={`size-[5px] shrink-0 rounded-full transition-colors duration-150 ${
-                    active ? 'bg-brand-lift' : 'bg-white/40'
+                <Icon
+                  className={`size-[17px] shrink-0 transition-opacity duration-150 ${
+                    active ? 'opacity-100' : 'opacity-80'
                   }`}
                 />
                 {nav[key]}
@@ -85,9 +91,9 @@ export default function Sidebar({
             type="submit"
             title={logoutLabel}
             aria-label={logoutLabel}
-            className="rounded-[9px] px-2 py-1.5 text-[11px] text-white/60 transition-colors duration-150 hover:bg-white/10 hover:text-white"
+            className="flex items-center justify-center rounded-[9px] p-1.5 text-white/60 transition-colors duration-150 hover:bg-white/10 hover:text-white"
           >
-            ⏻
+            <SignOutIcon className="size-[15px]" />
           </button>
         </form>
       </div>
