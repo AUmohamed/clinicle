@@ -61,7 +61,11 @@ export default function LoginForm({ t }) {
           role="alert"
           className="rounded-[var(--radius-control)] bg-danger-tint px-3 py-2.5 text-[12.5px] text-danger"
         >
-          {state.error === 'missing' ? t.missing : t.invalid}
+          {state.error === 'missing'
+            ? t.missing
+            : state.error === 'rateLimited'
+              ? t.rateLimited
+              : t.invalid}
         </p>
       )}
 

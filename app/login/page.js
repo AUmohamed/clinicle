@@ -30,6 +30,7 @@ export default async function LoginPage() {
           submitting: t.submitting,
           invalid: t.invalid,
           missing: t.missing,
+          rateLimited: t.rateLimited,
         }}
       />
     </main>
