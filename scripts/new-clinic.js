@@ -12,6 +12,7 @@ import { hashPassword } from '../lib/auth.js';
 // collides with a real route would be permanently shadowed by it.
 const RESERVED_SLUGS = new Set([
   'admin',
+  'superadmin',
   'api',
   'login',
   'logout',
