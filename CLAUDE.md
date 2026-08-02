@@ -35,7 +35,7 @@ npm run bot          # WhatsApp bot (separate long-running process)
 
 ```
 app/
-  page.js                     holding page (wordmark + Get started + Clinic log in)
+  page.js                     marketing landing page (English only, GSAP motion)
   login/                      staff login
   get-started/                4-step onboarding wizard
   [clinicSlug]/               public booking page
@@ -77,6 +77,9 @@ lib/
   wilayas.js      58 wilayas, clinic types
 models/           Clinic, Doctor, Appointment, ClinicUser, RateLimit,
                   SuperAdmin, Payment
+components/
+  landing/        data.js (copy), DashboardMock.js (illustration),
+                  Faq.js (disclosure), LandingMotion.js (all GSAP)
 bot/
   conversation.js pure state machine — testable without WhatsApp
   index.js        whatsapp-web.js transport
@@ -119,6 +122,16 @@ bot/
 **Superadmin auth sits in `app/superadmin/(dash)/layout.js`, not `app/superadmin/layout.js`.** The login page lives in the same segment, so guarding the outer layout would redirect-loop it. The route group keeps the URLs at `/superadmin/dashboard` while leaving login outside the guard. Same Edge-runtime reason as `app/admin/layout.js` for not using middleware.
 
 **The superadmin UI is pinned `dir="ltr"`.** It is English-only and internal, so it must not mirror when the owner's locale cookie is `ar`. The attribute sits on the wrapper in `app/superadmin/layout.js` — the utilities underneath stay logical, so the codebase-wide `pl-`/`pr-` grep still passes.
+
+**The landing page is the one surface with no i18n.** `/` is English-only marketing copy; every other user-facing string still goes through `lib/i18n.js` in all three languages. The `landing` keys in the dictionary are left over from the old holding page and are currently unused.
+
+**Landing motion is armed by an inline boot script, not by CSS alone.** `app/page.js` stamps `data-motion="ready"` on `<html>` before first paint; only then do the hidden start states in `globals.css` apply. The script deliberately does nothing when JavaScript is off or `prefers-reduced-motion: reduce` is set, so the page renders complete and static in both cases — nothing is ever gated behind an animation that never fires. That attribute is also why `app/layout.js` carries `suppressHydrationWarning`; removing it brings the hydration warning back.
+
+**GSAP cannot reverse a CSS percentage transform.** The headline's start state is `translateY(110%)` in CSS, which GSAP reads back as pixels — animating `yPercent` to 0 then leaves the offset in place and the h1 never appears. `LandingMotion.js` re-sets it as a GSAP-owned `yPercent` first. This cost a debugging round.
+
+**Grid items default to `min-width: auto`.** The utilization panel's watchlist card has a 359px min-content, which forced the single-column track wider than the panel itself below 400px — invisible only because the page root has `overflow-x-clip`. The `*:min-w-0` on that grid is load-bearing; the same trap applies to any new grid holding `whitespace-nowrap` content.
+
+**`--color-lp-*` tokens are landing-page only.** They are a lighter, airier ramp than DESIGN.md's app palette and are prefixed so they cannot be reached for inside `/admin`. The mockup's own body (`#5C817C`, 4.30:1) and meta (`#7B9995`, 2.73:1) colours both failed AA and were darkened; the dark panels' gradient end stop was deepened for the same reason. Re-check contrast before changing any of them.
 
 **A CSV without a UTF-8 BOM is unreadable in Excel here.** Without the leading `﻿`, Excel decodes the file as the local ANSI codepage and mangles every accented French and Arabic name — which is most of them. `buildCsv()` in `lib/export.js` prepends it and writes CRLF line endings. Do not "clean up" either.
 
@@ -166,4 +179,5 @@ IP limits are deliberately loose: Algerian carriers use carrier-grade NAT heavil
 - **`monthlyRate` has no editor.** Every clinic gets `DEFAULT_MONTHLY_RATE` from `lib/billing.js`; changing one means editing Mongo directly. Fine while the price is flat, which is what makes MRR an *estimate*.
 - **No tests.** The `getAvailableSlots` bug above would have been caught by one assertion. `lib/availability.js` and `lib/booking.js` are the parts most worth covering.
 - **The WhatsApp bot has never been connected to a real number.** The conversation state machine is tested end-to-end; the `whatsapp-web.js` transport is not. It is unofficial — numbers using it can be banned, so test on a spare SIM.
-- No landing page beyond the holding page; no billing; no patient-facing cancellation; no email sending (onboarding shows credentials on screen rather than mailing them).
+- **The landing page sells features the product does not have.** Revenue and payment tracking, patient records, no-show risk scoring, role-based access, multi-site — all are marketing copy from the supplied mockup, none are built. Its pricing (3 900 / 9 900 / 19 900 DA) also disagrees with `DEFAULT_MONTHLY_RATE` (2 500) in `lib/billing.js`, which is what the superadmin MRR figure uses. Reconcile both before sending the page to real clinics.
+- No billing; no patient-facing cancellation; no email sending (onboarding shows credentials on screen rather than mailing them).

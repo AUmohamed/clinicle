@@ -31,6 +31,10 @@ export default async function RootLayout({ children }) {
       lang={locale}
       dir={dirOf(locale)}
       className={`${poppins.variable} ${plexArabic.variable} h-full`}
+      // The landing page's boot script stamps data-motion on this element
+      // before React hydrates, so the server HTML and the live DOM differ by
+      // that one attribute by design.
+      suppressHydrationWarning
     >
       <body className="min-h-full">{children}</body>
     </html>

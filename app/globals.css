@@ -29,6 +29,38 @@
   --color-done: #6e8c88;
   --color-done-tint: #eaf4f2;
 
+  /* Landing page only — the marketing surface runs a lighter, airier version
+     of the app palette. Prefixed so it can never be reached for by mistake
+     inside /admin, where DESIGN.md's ramp governs. Every value below was
+     contrast-checked against the backgrounds it actually sits on; the
+     mockup's own #5C817C body (4.30:1) and #7B9995 meta (2.73:1) both failed
+     AA and were darkened here. */
+  --color-lp-canvas: #e8f4f1;
+  --color-lp-canvas-deep: #e1f0ec;
+  --color-lp-display: #0b3b37;
+  --color-lp-body: #456763;
+  --color-lp-soft: #506d6a;
+  --color-lp-line: #dcebe8;
+  --color-lp-surface-soft: #fafdfc;
+  --color-lp-tint: #f3faf8;
+
+  /* The dark panels. The end stop is deeper than the mockup's #2E9B8E so
+     that light text stays ≥4.5:1 across the whole gradient, not just the
+     corner it started in. */
+  --color-lp-deep: #093f3c;
+  --color-lp-deep-mid: #0f5f57;
+  --color-lp-deep-end: #136a60;
+  --color-lp-on-deep: #dfefed;
+  --color-lp-on-deep-strong: #e3f1ef;
+  --color-lp-accent: #c8ede7;
+
+  --color-lp-positive: #256b4c;
+  --color-lp-amber: #84672a;
+  --color-lp-amber-tint: #fdf7ea;
+  --color-lp-amber-line: #f2e4c4;
+  --color-lp-danger: #a0392e;
+  --color-lp-danger-tint: #fbedeb;
+
   --font-sans: var(--font-poppins), system-ui, sans-serif;
   --font-arabic: var(--font-plex-arabic), system-ui, sans-serif;
 
@@ -92,6 +124,66 @@
   box-shadow: var(--shadow-card);
 }
 
+/* ── Landing page motion ────────────────────────────────────────────────
+   The hidden start states below apply only once the inline boot script in
+   app/page.js has set data-motion="ready" on <html>. That script does not
+   run when JavaScript is off, and it deliberately does not run for anyone
+   who prefers reduced motion — so in both cases the page renders fully
+   visible and nothing is ever gated behind an animation that never fires.
+   GSAP takes over from these states on mount.                           */
+html[data-motion='ready'] [data-lp-fade],
+html[data-motion='ready'] [data-lp-rise] {
+  opacity: 0;
+}
+
+html[data-motion='ready'] [data-lp-line] > span {
+  display: block;
+  transform: translateY(110%);
+}
+
+/* The header earns its weight only once it is detached from the hero.
+   GSAP flips data-stuck; the transition lives here so it degrades to a
+   plain always-translucent bar without JS. */
+[data-lp-nav] {
+  transition:
+    background-color 0.3s var(--ease-out-quart),
+    box-shadow 0.3s var(--ease-out-quart),
+    border-color 0.3s var(--ease-out-quart);
+}
+
+[data-lp-nav][data-stuck='true'] {
+  background-color: rgba(232, 244, 241, 0.93);
+  border-color: rgba(15, 124, 116, 0.14);
+  box-shadow: 0 10px 30px -18px rgba(11, 74, 70, 0.4);
+}
+
+/* Printing and PDF export never scroll, so no ScrollTrigger ever fires.
+   Nothing on the page may depend on an animation having run. */
+@media print {
+  html[data-motion='ready'] [data-lp-fade],
+  html[data-motion='ready'] [data-lp-rise],
+  html[data-motion='ready'] [data-lp-line] > span {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@keyframes lp-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.lp-pulse {
+  animation: lp-pulse 1.9s ease-in-out infinite;
+}
+
 @keyframes slide-in {
   from {
     transform: translateX(calc(24px * var(--slide-dir, 1)));
@@ -137,8 +229,19 @@ html[dir="rtl"] .animate-drawer {
   }
 
   .animate-drawer,
-  .animate-rise {
+  .animate-rise,
+  .lp-pulse {
     animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Belt and braces: the boot script already skips the ready flag under
+     reduced motion, but if it is ever set some other way, nothing stays
+     hidden. */
+  html[data-motion='ready'] [data-lp-fade],
+  html[data-motion='ready'] [data-lp-rise],
+  html[data-motion='ready'] [data-lp-line] > span {
     opacity: 1;
     transform: none;
   }
