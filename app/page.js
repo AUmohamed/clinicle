@@ -27,12 +27,20 @@ export default async function Home() {
         </p>
       </div>
 
-      <Link
-        href="/login"
-        className="mt-14 rounded-[var(--radius-control)] border border-line bg-surface/70 px-4 py-2.5 text-[12.5px] text-muted transition-colors duration-150 hover:border-brand hover:text-brand"
-      >
-        {t.signIn}
-      </Link>
+      <div className="mt-12 flex flex-col items-center gap-3 sm:flex-row">
+        <Link
+          href="/get-started"
+          className="rounded-[var(--radius-control)] bg-brand px-5 py-3 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-brand-strong"
+        >
+          {t.getStarted}
+        </Link>
+        <Link
+          href="/login"
+          className="rounded-[var(--radius-control)] border border-line bg-surface/70 px-5 py-3 text-[13px] text-muted transition-colors duration-150 hover:border-brand hover:text-brand"
+        >
+          {t.logIn}
+        </Link>
+      </div>
     </main>
   );
 }
