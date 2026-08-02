@@ -1,1 +1,130 @@
 @AGENTS.md
+
+# Cliniclé
+
+Multi-tenant appointment booking for clinics in Algeria, sold B2B clinic-by-clinic. One Next.js app serves every clinic: a clinic is a row in MongoDB plus a slug, never a separate deployment.
+
+Three surfaces, one database:
+
+| Surface | Route | Who |
+|---|---|---|
+| Admin dashboard | `/admin/*` | clinic staff, authenticated |
+| Public booking page | `/[clinicSlug]` | patients, anonymous |
+| WhatsApp bot | separate Node process | patients, anonymous |
+
+All three write to the same `Appointment` collection, so a slot taken on WhatsApp is unavailable on the web link.
+
+## Commands
+
+```bash
+npm run dev          # dev server
+npm run build        # production build — run before every commit
+npm run lint         # eslint — must be clean
+npm run seed         # reset + reseed the el-nour fixture clinic
+npm run new-clinic -- --name "..." --slug ... --email ...   # onboard manually
+npm run bot          # WhatsApp bot (separate long-running process)
+```
+
+`.env.local` is required for the scripts (`--env-file`). Only **two** env vars are required by the app itself: `MONGODB_URI` and `JWT_SECRET`. `DEFAULT_LOCALE` is optional (falls back to `en`). `PUBLIC_BASE_URL`, `CLINIC_SLUG`, `BOT_LOCALE` belong to scripts and the bot only — do not set them on Vercel.
+
+## Layout
+
+```
+app/
+  page.js                     holding page (wordmark + Get started + Clinic log in)
+  login/                      staff login
+  get-started/                4-step onboarding wizard
+  [clinicSlug]/               public booking page
+  admin/                      dashboard: overview, appointments, doctors, settings
+  api/clinics/[slug]          GET clinic + doctors + free slots
+  api/appointments            POST create booking
+  api/onboarding              POST create clinic + owner + doctors
+  api/onboarding/slug         GET debounced slug availability
+lib/
+  mongodb.js      cached connection
+  availability.js the slot engine
+  booking.js      public reads + createBooking
+  queries.js      dashboard reads
+  actions.js      dashboard writes (server actions)
+  auth.js         JWT + bcrypt primitives
+  auth-actions.js login / logout / changePassword
+  session.js      getSession / requireSession
+  onboarding.js   slug rules, validation, tenant creation
+  rate-limit.js   MongoDB-backed fixed-window limiter
+  i18n.js         EN/FR/AR dictionaries (no next/headers — the bot imports it)
+  locale.js       reads the locale cookie (server only)
+  time.js         Algiers time helpers
+  hours.js        plainHours — Mongo Map → plain object
+  phone.js        Algerian phone formatting + tel: links
+  wilayas.js      58 wilayas, clinic types
+models/           Clinic, Doctor, Appointment, ClinicUser, RateLimit
+bot/
+  conversation.js pure state machine — testable without WhatsApp
+  index.js        whatsapp-web.js transport
+```
+
+## Invariants — do not break these
+
+**Double-booking is prevented by the database, not the application.** `Appointment` carries a unique index on `{ doctorId, startTime }`, partially filtered to `status: 'booked'`. Checking "is this free?" and then inserting is two operations and a WhatsApp booking can land between them. Mongo rejects the second write with code `11000`; callers translate that into "that slot was just taken". The partial filter is what lets a cancelled slot be rebooked.
+
+**Availability is computed, never stored.** Clinic hours ÷ doctor slot length − booked appointments. There is deliberately no `Slot` collection; storing slots would mean pre-generating thousands of empty rows per doctor and keeping them in sync.
+
+**A doctor's own hours override the clinic's entirely — they do not merge.** If `Doctor.hours` is non-empty, a weekday missing from it is a day off for that doctor even when the clinic is open. Merging would make the "Custom" toggle silently fall back to clinic hours on exactly the days someone deliberately left out.
+
+**Times are stored UTC and interpreted in `Africa/Algiers` via a fixed +1 offset.** Algeria has no DST, so the offset is exact. Never build dates with `new Date(y, m, d, h)` — that uses the *server's* timezone, which is correct on a laptop in Algiers and wrong the moment it deploys anywhere else.
+
+**Every tenant-scoped query filters by `clinicId`.** Reads go through `requireSession()`; writes go through the scoped helpers in `lib/actions.js`, which re-read the clinic from the session rather than trusting an id from the client. There is no cross-clinic view anywhere, by design.
+
+**Every directional utility is logical.** `ps-`/`pe-`, `ms-`/`me-`, `border-s`/`border-e`, `text-start`/`text-end`, `start-`/`end-`. No `pl-`, `pr-`, `left-`, `right-`, `text-left`. Arabic mirrors the whole interface. `grep -rE 'className=.*(\bpl-|\bpr-|\bml-|\bmr-|text-left|text-right)' app components` must stay empty.
+
+## Gotchas that have already cost time
+
+**Mongoose returns Map fields as Maps even after `.lean()`.** React cannot pass a Map from a server component to a client one — it throws "Only plain objects can be passed to Client Components". Everything leaving the data layer goes through `plainHours()` in `lib/hours.js`.
+
+**Dictionary values that are functions cannot cross to a client component.** `lib/i18n.js` mixes plain strings and interpolation functions (`todaySub: (n) => ...`). Server components must hand-pick plain strings when passing labels to client components, or use `{n}` placeholder templates. This has broken pages twice.
+
+**`getAvailableSlots` accepts either `doctor._id` or `doctor.id`.** Serialised doctors carry `.id`; Mongoose documents carry `._id`. A version that only read `_id` silently matched nothing, so the public page offered every already-booked slot. Keep the fallback.
+
+**Auth is checked in `app/admin/layout.js`, not middleware.** `jsonwebtoken` needs Node crypto, which the Edge runtime does not provide. Do not "fix" this by moving it to middleware without swapping to a Web Crypto JWT library.
+
+**The locale lives in a cookie, not the URL.** A `/[locale]` route segment would collide with `/[clinicSlug]` at the root. Do not add one.
+
+**Slugs are root-level routes.** A clinic slugged `admin`, `api`, `login` or `get-started` would be permanently shadowed. `lib/onboarding.js` holds the reserved list; extend it whenever a new top-level route is added.
+
+**Poppins has no Arabic glyphs.** IBM Plex Sans Arabic is swapped in on `html[dir="rtl"]`. Removing that makes Arabic silently fall back to a system font.
+
+**Atlas must allow `0.0.0.0/0`.** Vercel functions have dynamic IPs. A rotating mobile IP also breaks local dev — the symptom is `MongooseServerSelectionError`.
+
+**The connection string must contain the database name.** `…mongodb.net/clinicle?…`, not `…mongodb.net/?…`. Without it Mongoose silently uses a database called `test` and everything appears empty.
+
+## Rate limits
+
+All counters live in MongoDB (`lib/rate-limit.js`) with a TTL index, not in process memory — serverless instances are short-lived and plural, so an in-memory counter resets on cold start and each instance enforces its own limit.
+
+| Surface | Limit | Note |
+|---|---|---|
+| `POST /api/appointments` | 20/h per IP, 5/day per phone | phone is the precise one |
+| `GET /api/clinics/[slug]` | 300/h per IP | booking page refetches per doctor/day |
+| — on misses | 20/h per IP | guessing slugs is the enumeration signal |
+| `POST /api/onboarding` | 5/day per IP, 2/day per phone | most expensive public write |
+| `GET /api/onboarding/slug` | 120/h per IP | debounced keystrokes |
+| login | 5/15min per email, 30/15min per IP | failures only; success clears it |
+
+IP limits are deliberately loose: Algerian carriers use carrier-grade NAT heavily, so many real patients share one address. The per-phone and per-email limits do the real work.
+
+## Conventions
+
+- JavaScript, not TypeScript. App Router. `@/` maps to the project root.
+- Tailwind v4 with `@theme` tokens in `app/globals.css`. Design tokens and rationale live in `DESIGN.md`; product register and anti-references in `PRODUCT.md`.
+- Server components read Mongo directly. `/api/*` exists for the public booking page and the bot, not for the dashboard.
+- Every user-facing string goes through `lib/i18n.js` in all three languages. English is the build-phase default; flip `DEFAULT_LOCALE=fr` to ship.
+- The Algerian working week is Sunday–Thursday, Saturday half day, **Friday closed**. Defaults everywhere assume this — never Mon–Fri.
+
+## State
+
+**Working:** dashboard (overview, day grid, doctor CRUD, settings, QR share card, password change), public booking page and API, self-serve onboarding wizard, manual `new-clinic` script, real auth, rate limiting on every public surface, EN/FR/AR with RTL. Deployed on Vercel from `main`.
+
+**Not done:**
+- **No tests.** The `getAvailableSlots` bug above would have been caught by one assertion. `lib/availability.js` and `lib/booking.js` are the parts most worth covering.
+- **The WhatsApp bot has never been connected to a real number.** The conversation state machine is tested end-to-end; the `whatsapp-web.js` transport is not. It is unofficial — numbers using it can be banned, so test on a spare SIM.
+- No landing page beyond the holding page; no billing; no patient-facing cancellation; no email sending (onboarding shows credentials on screen rather than mailing them).
