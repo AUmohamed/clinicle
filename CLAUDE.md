@@ -47,6 +47,7 @@ app/
       clinics/[id]/           one clinic: profile, doctors, payments, actions
   api/clinics/[slug]          GET clinic + doctors + free slots
   api/appointments            POST create booking
+  api/appointments/export     GET CSV/XLSX for today | week | month
   api/onboarding              POST create clinic + owner + doctors
   api/onboarding/slug         GET debounced slug availability
 lib/
@@ -55,6 +56,7 @@ lib/
   booking.js      public reads + createBooking
   queries.js      dashboard reads
   actions.js      dashboard writes (server actions)
+  export.js       range bounds, CSV builder, XLSX builder (exceljs)
   auth.js         JWT + bcrypt primitives
   auth-actions.js login / logout / changePassword
   session.js      getSession / requireSession
@@ -118,6 +120,10 @@ bot/
 
 **The superadmin UI is pinned `dir="ltr"`.** It is English-only and internal, so it must not mirror when the owner's locale cookie is `ar`. The attribute sits on the wrapper in `app/superadmin/layout.js` — the utilities underneath stay logical, so the codebase-wide `pl-`/`pr-` grep still passes.
 
+**A CSV without a UTF-8 BOM is unreadable in Excel here.** Without the leading `﻿`, Excel decodes the file as the local ANSI codepage and mangles every accented French and Arabic name — which is most of them. `buildCsv()` in `lib/export.js` prepends it and writes CRLF line endings. Do not "clean up" either.
+
+**Exported CSV cells are neutralised against formula injection.** Patient names come from anonymous public bookings and land in a spreadsheet a receptionist opens. A name beginning `=` or `@` executes as a formula in Excel, so those get an apostrophe prefix. Signs followed by digits are deliberately left alone — `+213…` is a phone number. The XLSX path needs none of this: exceljs writes values as text.
+
 **Poppins has no Arabic glyphs.** IBM Plex Sans Arabic is swapped in on `html[dir="rtl"]`. Removing that makes Arabic silently fall back to a system font.
 
 **Atlas must allow `0.0.0.0/0`.** Vercel functions have dynamic IPs. A rotating mobile IP also breaks local dev — the symptom is `MongooseServerSelectionError`.
@@ -140,6 +146,8 @@ All counters live in MongoDB (`lib/rate-limit.js`) with a TTL index, not in proc
 
 IP limits are deliberately loose: Algerian carriers use carrier-grade NAT heavily, so many real patients share one address. The per-phone and per-email limits do the real work.
 
+**Authenticated dashboard routes are not rate limited**, and `/api/appointments/export` follows that. Every limiter above guards an anonymous surface; reaching an authenticated one already costs a valid staff session and exposes only that staff member's own clinic. Add a limiter here only if that stops being true.
+
 ## Conventions
 
 - JavaScript, not TypeScript. App Router. `@/` maps to the project root.
@@ -150,7 +158,7 @@ IP limits are deliberately loose: Algerian carriers use carrier-grade NAT heavil
 
 ## State
 
-**Working:** dashboard (overview, day grid, doctor CRUD, settings, QR share card, password change), public booking page and API, self-serve onboarding wizard, manual `new-clinic` script, real auth, rate limiting on every public surface, EN/FR/AR with RTL, superadmin surface (clinics table, MRR estimate, manual trial extension and payment recording). Deployed on Vercel from `main`.
+**Working:** dashboard (overview, day grid, doctor CRUD, settings, QR share card, password change), public booking page and API, self-serve onboarding wizard, manual `new-clinic` script, real auth, rate limiting on every public surface, EN/FR/AR with RTL, superadmin surface (clinics table, MRR estimate, manual trial extension and payment recording), CSV/XLSX appointment export. Deployed on Vercel from `main`.
 
 **Not done:**
 - **Chargily is not wired up.** `Payment` already has the shape a webhook needs — `method: 'chargily'` and a `status` transition are the only new values. Adding it should not change the model.

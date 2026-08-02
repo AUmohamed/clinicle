@@ -12,6 +12,7 @@ import {
 } from '@/lib/actions';
 import { formatTime, minutesIntoDay, parseMinutes, formatMinutes } from '@/lib/time';
 import { StatusChip, SourceChip } from './chips';
+import ExportMenu from './ExportMenu';
 
 // 1.6px per minute keeps the shortest slot we support (15 min) at 24px —
 // enough for one legible line. Anything tighter and columns collide.
@@ -183,6 +184,8 @@ export default function DayGrid({
             {labels.day.free}
           </span>
         </div>
+
+        <ExportMenu labels={labels.export} />
       </div>
 
       {!hours ? (

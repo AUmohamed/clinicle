@@ -47,6 +47,17 @@ export default async function AppointmentsPage({ searchParams }) {
         source: t.source,
         detail: t.detail,
         toast: t.toast,
+        // Hand-picked plain strings: t.export.columns holds the server-side
+        // spreadsheet headers, which the client has no use for.
+        export: {
+          label: t.export.label,
+          rangeLabel: t.export.rangeLabel,
+          today: t.export.today,
+          week: t.export.week,
+          month: t.export.month,
+          csv: t.export.csv,
+          xlsx: t.export.xlsx,
+        },
       }}
     />
   );
