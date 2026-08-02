@@ -2,7 +2,9 @@ import Link from 'next/link';
 
 import { getLocale } from '@/lib/locale';
 import { getDictionary } from '@/lib/i18n';
-import SignupForm from '@/components/SignupForm';
+import { WILAYAS, CLINIC_TYPES } from '@/lib/wilayas';
+import { WEEKDAY_KEYS } from '@/lib/time';
+import Wizard from '@/components/onboarding/Wizard';
 
 export const metadata = {
   title: 'Get started — Cliniclé',
@@ -11,10 +13,17 @@ export const metadata = {
 
 export default async function GetStartedPage() {
   const locale = await getLocale();
-  const t = getDictionary(locale).signup;
+  const dictionary = getDictionary(locale);
+  const t = dictionary.onboarding;
+
+  // Sunday-first, matching the Algerian working week.
+  const weekdays = WEEKDAY_KEYS.map((key) => ({
+    key,
+    label: dictionary.weekday[key],
+  }));
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-5 py-12">
+    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-5 py-10 sm:py-14">
       <header>
         <Link
           href="/"
@@ -22,13 +31,17 @@ export default async function GetStartedPage() {
         >
           Cliniclé
         </Link>
-        <h1 className="mt-5 text-[24px] font-semibold tracking-[-0.02em] text-balance">
-          {t.title}
-        </h1>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{t.intro}</p>
       </header>
 
-      <SignupForm t={t} />
+      <Wizard
+        t={t}
+        wilayas={WILAYAS}
+        weekdays={weekdays}
+        clinicTypes={CLINIC_TYPES.map((value) => ({
+          value,
+          label: t.typeOptions[value],
+        }))}
+      />
     </main>
   );
 }

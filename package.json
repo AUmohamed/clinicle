@@ -10,7 +10,6 @@
     "lint": "eslint",
     "seed": "node --env-file=.env.local scripts/seed.js",
     "new-clinic": "node --env-file=.env.local scripts/new-clinic.js",
-    "requests": "node --env-file=.env.local scripts/requests.js",
     "bot": "node --env-file=.env.local bot/index.js"
   },
   "dependencies": {

@@ -98,7 +98,7 @@ export default function ShareCard({ url, slug, qrSvg, labels }) {
               rel="noreferrer"
               className={BUTTON}
             >
-              {labels.open}
+              {labels.openLink}
             </a>
             <button type="button" onClick={downloadPng} className={BUTTON}>
               {labels.downloadPng}

@@ -20,6 +20,11 @@ const ClinicSchema = new mongoose.Schema(
     },
     city: { type: String, trim: true },
     phone: { type: String, trim: true },
+    type: {
+      type: String,
+      enum: ['dentist', 'generalist', 'specialist', 'other'],
+      default: 'generalist',
+    },
     services: [{ type: String, trim: true }],
     hours: {
       type: Map,
